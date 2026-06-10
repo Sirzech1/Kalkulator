@@ -1,0 +1,488 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* ✏️ Palet warna — ubah di sini untuk ganti tema */
+  --bg-app: #111113; /* background halaman */
+  --bg-calc: #1c1c1e; /* background body kalkulator */
+  --bg-display: #141416; /* background area display */
+  --bg-btn-num: #2c2c2e; /* tombol angka */
+  --bg-btn-util: #3a3a3c; /* tombol AC / +/− / % */
+  --bg-btn-op: #ff9f0a; /* ✏️ tombol operator (warna aksen) */
+  --bg-btn-eq: #ff9f0a; /* tombol = (sama dengan operator) */
+  --bg-history: #18181a; /* background panel history */
+
+  --text: #f5f5f7; /* teks utama */
+  --text-muted: #636366; /* teks redup */
+  --text-op: #111113; /* teks di atas tombol oranye */
+  --text-display: #f5f5f7;
+
+  --border: rgba(255, 255, 255, 0.06);
+  --accent: #ff9f0a; /* ✏️ warna aksen utama */
+
+  --radius-calc: 24px; /* ✏️ sudut kalkulator */
+  --radius-btn: 16px; /* ✏️ sudut tombol */
+  --radius-app: 0px;
+
+  /* ✏️ Font angka + body */
+  --font-display: "JetBrains Mono", monospace;
+  --font-body: "Inter", sans-serif;
+
+  --transition: 0.12s ease;
+  --shadow-calc:
+    0 32px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+html,
+body {
+  height: 100%;
+  font-family: var(--font-body);
+  background: var(--bg-app);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* ========================
+   LAYOUT
+======================== */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header tipis di atas */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+  letter-spacing: 0.3px;
+}
+/* Titik aksen di sebelah brand */
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Tombol toggle history */
+.history-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.history-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: var(--text);
+}
+/* Saat history panel terbuka, tombol jadi aktif */
+.history-toggle.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Layout utama: kalkulator di tengah, history di kanan */
+.main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 24px 60px;
+  gap: 24px;
+  position: relative;
+}
+
+.calc-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.calculator {
+  width: 340px;
+  background: var(--bg-calc);
+  border-radius: var(--radius-calc);
+  box-shadow: var(--shadow-calc);
+  overflow: hidden;
+  /* ✏️ Ganti ukuran kalkulator di width di atas */
+}
+
+.display {
+  background: var(--bg-display);
+  padding: 28px 28px 20px;
+  text-align: right;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Teks ekspresi kecil di atas */
+.expression {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 300;
+  color: var(--text-muted);
+  min-height: 20px;
+  letter-spacing: 0.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl; /* overflow ke kiri */
+}
+
+/* Angka besar hasil / input aktif */
+/* Ganti font-size di sini kalau angkanya kepanjangan */
+.result {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 300;
+  color: var(--text-display);
+  line-height: 1;
+  letter-spacing: -1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  transition: font-size 0.1s ease;
+}
+/* Angka panjang otomatis dikecilkan via JS (kelas .shrink ditambah JS) */
+.result.shrink {
+  font-size: 2rem;
+}
+.result.shrink2 {
+  font-size: 1.5rem;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border); /* gap berupa garis tipis */
+  padding: 0;
+}
+
+/* Base semua tombol */
+.buttons button {
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 400;
+  padding: 0;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    filter var(--transition),
+    transform var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Efek klik: sedikit terang + scale */
+.buttons button:active {
+  filter: brightness(1.3);
+  transform: scale(0.96);
+}
+
+/* Tombol angka: abu gelap */
+.btn-num {
+  background: var(--bg-btn-num);
+  color: var(--text);
+}
+.btn-num:hover {
+  filter: brightness(1.15);
+}
+
+/* Tombol utility (AC, +/−, %): abu lebih terang */
+.btn-util {
+  background: var(--bg-btn-util);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.btn-util:hover {
+  filter: brightness(1.12);
+}
+
+/* Tombol operator (÷ × − +): oranye aksen */
+.btn-op {
+  background: var(--bg-btn-op);
+  color: var(--text-op);
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+.btn-op:hover {
+  filter: brightness(1.1);
+}
+/* Saat operator aktif (dipilih), tombol jadi putih teks di atas bg gelap */
+.btn-op.active {
+  background: var(--text);
+  color: var(--accent);
+}
+
+/* Tombol = : oranye */
+.btn-equals {
+  background: var(--bg-btn-eq);
+  color: var(--text-op);
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+.btn-equals:hover {
+  filter: brightness(1.1);
+}
+
+/* Tombol 0: lebar 2 kolom */
+.btn-zero {
+  grid-column: span 2;
+  justify-content: flex-start;
+  padding-left: 28px;
+}
+
+/* Tombol backspace: ikon SVG */
+.btn-back svg {
+  pointer-events: none;
+}
+
+.history-panel {
+  width: 300px;
+  background: var(--bg-history);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  padding: 0;
+  height: fit-content;
+  max-height: 540px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Default tersembunyi di mobile, ditampilkan di desktop via display block */
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-10px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+/* Kelas 'open' ditambah JS saat tombol history diklik */
+.history-panel.open {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.history-header h2 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.3px;
+}
+
+/* Tombol "Hapus semua" */
+.clear-history {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: var(--transition);
+}
+.clear-history:hover {
+  color: #ff453a;
+  background: rgba(255, 69, 58, 0.08);
+}
+
+/* List history */
+.history-list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  padding: 8px 0;
+}
+/* Scrollbar tipis di history */
+.history-list::-webkit-scrollbar {
+  width: 4px;
+}
+.history-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.history-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+/* Item history */
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 20px;
+  cursor: pointer;
+  transition: background var(--transition);
+  border-radius: 10px;
+  margin: 2px 8px;
+}
+.history-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+/* Ekspresi kecil di atas */
+.h-expr {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 300;
+}
+/* Hasil besar di bawah */
+.h-result {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--text);
+  font-weight: 400;
+}
+/* Placeholder saat belum ada history */
+.history-empty {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-family: var(--font-body);
+}
+
+/* Credit kecil di bawah kalkulator */
+.credit {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+}
+
+/* Angka di display kedip sebentar saat hasil muncul */
+@keyframes resultPop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.result.pop {
+  animation: resultPop 0.12s ease forwards;
+}
+
+/* Item history baru masuk dari atas */
+@keyframes historyIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.history-item.new {
+  animation: historyIn 0.2s ease forwards;
+}
+
+@media (max-width: 640px) {
+  .header {
+    padding: 16px 20px;
+  }
+
+  .main {
+    padding: 24px 0 40px;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .calculator {
+    width: 100vw;
+    max-width: 400px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .display {
+    padding: 24px 22px 18px;
+  }
+  .result {
+    font-size: 2.5rem;
+  }
+  .buttons button {
+    height: 72px;
+  }
+
+  /* History panel jadi modal bawah layar di mobile */
+  .history-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: 55vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    transform: translateY(100%);
+    opacity: 1; /* override, kontrol via transform */
+    z-index: 200;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5);
+  }
+  .history-panel.open {
+    transform: translateY(0);
+    pointer-events: all;
+  }
+}
